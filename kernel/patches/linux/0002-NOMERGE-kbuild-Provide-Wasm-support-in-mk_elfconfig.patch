@@ -1,4 +1,4 @@
-From 3b953f9a4c8bc33cee80c07e741578d485b279e0 Mon Sep 17 00:00:00 2001
+From cdf98dd2a1fdc1e50a7e5a9771e51ed59bd6c398 Mon Sep 17 00:00:00 2001
 From: Joel Severin <joel.severin@icemanor.se>
 Date: Thu, 19 Feb 2026 22:43:37 +0100
 Subject: [PATCH] NOMERGE: kbuild: Provide Wasm support in mk_elfconfig
@@ -64,5 +64,5 @@ index 75374c64b8c..f009a687d66 100644
  	if (info->size < sizeof(*hdr)) {
  		/* file too small, assume this is an empty .o file */
 -- 
-2.56.0
+2.47.3
 

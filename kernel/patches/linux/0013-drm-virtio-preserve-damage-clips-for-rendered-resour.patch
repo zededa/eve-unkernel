@@ -1,4 +1,4 @@
-From 70e6fb2fb3a7cfca29f4b1aae1d0a93efaac303d Mon Sep 17 00:00:00 2001
+From b5fe5352231cac5896e0123ccc1522ed0841961b Mon Sep 17 00:00:00 2001
 From: Christian Hergert <christian@sourceandstack.com>
 Date: Sat, 21 Nov 2026 23:19:09 +0000
 Subject: [PATCH] drm/virtio: preserve damage clips for rendered resources
@@ -55,5 +55,5 @@ index cdd54829cf8..aba94469ffd 100644
  	crtc_state = drm_atomic_get_crtc_state(state,
  					       new_plane_state->crtc);
 -- 
-2.56.0
+2.47.3
 

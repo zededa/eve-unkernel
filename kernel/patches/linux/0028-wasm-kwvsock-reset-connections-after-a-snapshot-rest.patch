@@ -1,4 +1,4 @@
-From 5522cd888c956d26b761391fc586fe230dec7e68 Mon Sep 17 00:00:00 2001
+From 0daaa283a561b4587d857a32b468181fe0f8b6a8 Mon Sep 17 00:00:00 2001
 From: kernel-wasm <kernel-wasm@localhost>
 Date: Sun, 15 Nov 2026 14:41:37 +0000
 Subject: [PATCH] wasm: kwvsock: reset connections after a snapshot restore
@@ -193,5 +193,5 @@ index fedbe869114..90cb8521bb3 100644
  	/* Packets may have been queued before the handler existed. */
  	schedule_delayed_work(&kwvsock.rx_work, 0);
 -- 
-2.56.0
+2.47.3
 

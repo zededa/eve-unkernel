@@ -1,4 +1,4 @@
-From aa4d8bb4a6c6ad9b480dd95ace11bfcfa1f915e6 Mon Sep 17 00:00:00 2001
+From 94aaa9fa1eeaa9e9c730727f3039845ab19dc1de Mon Sep 17 00:00:00 2001
 From: Pooya Parsa <pooya@pi0.io>
 Date: Sat, 21 Nov 2026 21:12:05 +0000
 Subject: [PATCH] drm/virtio: wait up to 30 s for a capset, and killably
@@ -41,5 +41,5 @@ index 81e70a12b35..53f563fd734 100644
  		return -EBUSY;
  
 -- 
-2.56.0
+2.47.3
 

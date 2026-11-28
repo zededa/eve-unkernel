@@ -1,4 +1,4 @@
-From cf23a1bff0334f6057167e98fbb2db2210c5b197 Mon Sep 17 00:00:00 2001
+From fc3bf65c69017e4cb386e1d0dde61c035b352f5b Mon Sep 17 00:00:00 2001
 From: kernel-wasm <kernel-wasm@localhost>
 Date: Wed, 18 Nov 2026 21:04:24 +0000
 Subject: [PATCH] wasm: run arm64 user space
@@ -56,7 +56,7 @@ sign-extended upper half (kwemu faults addresses at or above it).
  arch/wasm/include/asm/elf.h              |  42 ++-
  arch/wasm/include/asm/futex.h            |   6 +-
  arch/wasm/include/asm/hwcap.h            |  15 +-
- arch/wasm/include/asm/kw_emu.h           | 253 +++++++------
+ arch/wasm/include/asm/kw_emu.h           | 255 +++++++------
  arch/wasm/include/asm/page.h             |   5 +-
  arch/wasm/include/asm/pgalloc.h          |   7 +
  arch/wasm/include/asm/pgtable.h          |  56 ++-
@@ -77,8 +77,8 @@ sign-extended upper half (kwemu faults addresses at or above it).
  arch/wasm/include/uapi/asm/mman.h        |  19 +
  arch/wasm/include/uapi/asm/param.h       |  24 ++
  arch/wasm/include/uapi/asm/posix_types.h |  11 +
- arch/wasm/include/uapi/asm/ptrace.h      | 440 ++++++++++++++++-------
- arch/wasm/include/uapi/asm/sigcontext.h  | 375 +++++++++++++++++--
+ arch/wasm/include/uapi/asm/ptrace.h      | 434 ++++++++++++++++-------
+ arch/wasm/include/uapi/asm/sigcontext.h  | 369 +++++++++++++++++--
  arch/wasm/include/uapi/asm/signal.h      |  28 ++
  arch/wasm/include/uapi/asm/statfs.h      |  24 ++
  arch/wasm/include/uapi/asm/sve_context.h |  64 ++++
@@ -88,7 +88,7 @@ sign-extended upper half (kwemu faults addresses at or above it).
  arch/wasm/kernel/cpu.c                   | 194 +++++-----
  arch/wasm/kernel/process.c               |  30 +-
  arch/wasm/kernel/ptrace.c                |   4 +-
- arch/wasm/kernel/signal.c                | 280 ++++++++++-----
+ arch/wasm/kernel/signal.c                | 292 +++++++++------
  arch/wasm/kernel/sys.c                   |  27 ++
  arch/wasm/kernel/sys_riscv.c             | 113 ------
  arch/wasm/kernel/syscall_table.c         |   5 +-
@@ -96,7 +96,7 @@ sign-extended upper half (kwemu faults addresses at or above it).
  arch/wasm/mm/fault.c                     |  13 +-
  arch/wasm/mm/sigpage.c                   |   7 +-
  arch/wasm/mm/tlb.c                       |  11 -
- 46 files changed, 1685 insertions(+), 1071 deletions(-)
+ 46 files changed, 1686 insertions(+), 1072 deletions(-)
  create mode 100644 arch/wasm/include/asm/seccomp.h
  delete mode 100644 arch/wasm/include/uapi/asm/elf.h
  create mode 100644 arch/wasm/include/uapi/asm/fcntl.h
@@ -174,7 +174,7 @@ index 49049055794..8512b7e3cae 100644
  KCFLAGS += -nostdlib -fno-builtin
  KCFLAGS += -march=wasm64
 diff --git a/arch/wasm/configs/kw_defconfig b/arch/wasm/configs/kw_defconfig
-index eb90662a5f9..724d19cc3d0 100644
+index 09cb5b29e77..721f2c17881 100644
 --- a/arch/wasm/configs/kw_defconfig
 +++ b/arch/wasm/configs/kw_defconfig
 @@ -1,4 +1,4 @@
@@ -589,6 +589,8 @@ index 3308c54e1fe..7db679113bc 100644
 -#define KW_ISA_ZFA	(1ULL << 16)	/* fli, fminm/fmaxm, fround(nx), fcvtmod.w.d, fleq/fltq (S and D) */
 -#define KW_ISA_ZFHMIN	(1ULL << 17)	/* flh, fsh, fmv.x.h, fmv.h.x, fcvt between H and S/D */
 -#define KW_ISA_ZIHPM	(1ULL << 18)	/* hpmcounter3..31 (read as 0) */
+-
+-/* The KW_ISA_* extensions this kwemu build implements. */
 +#define KW_ISA_AES	(1ULL << 0)	/* AESE, AESD, AESMC, AESIMC (HWCAP_AES) */
 +#define KW_ISA_PMULL	(1ULL << 1)	/* PMULL/PMULL2 with 64-bit elements (HWCAP_PMULL) */
 +#define KW_ISA_SHA1	(1ULL << 2)	/* SHA1C, SHA1P, SHA1M, SHA1H, SHA1SU0/1 (HWCAP_SHA1) */
@@ -599,8 +601,7 @@ index 3308c54e1fe..7db679113bc 100644
 +#define KW_ISA_SHA512	(1ULL << 6)	/* SHA512H, SHA512H2, SHA512SU0/1 (HWCAP_SHA512);
 +					   needs KW_ISA_SHA2: kw_set_isa drops it without */
 +#define KW_ISA_SHA3	(1ULL << 7)	/* EOR3, BCAX, RAX1, XAR (HWCAP_SHA3) */
- 
--/* The KW_ISA_* extensions this kwemu build implements. */
++
 +/* The KW_ISA_* features this kwemu build implements. */
  uint64_t kw_isa_supported(void);
  
@@ -1132,7 +1133,24 @@ index 95050ebe9ad..743c0b84fd3 100644
  /*
   * Copyright (C) 2012 ARM Ltd.
 - * Copyright (C) 2015 Regents of the University of California
-+ *
+- */
+-
+-#ifndef _UAPI_ASM_RISCV_AUXVEC_H
+-#define _UAPI_ASM_RISCV_AUXVEC_H
+-
+-/* vDSO location */
+-#define AT_SYSINFO_EHDR 33
+-
+-/*
+- * The set of entries below represent more extensive information
+- * about the caches, in the form of two entry per cache type,
+- * one entry containing the cache size in bytes, and the other
+- * containing the cache line size in bytes in the bottom 16 bits
+- * and the cache associativity in the next 16 bits.
+  *
+- * The associativity is such that if N is the 16-bit value, the
+- * cache is N way set associative. A value if 0xffff means fully
+- * associative, a value of 1 means directly mapped.
 + * This program is free software; you can redistribute it and/or modify
 + * it under the terms of the GNU General Public License version 2 as
 + * published by the Free Software Foundation.
@@ -1141,35 +1159,12 @@ index 95050ebe9ad..743c0b84fd3 100644
 + * but WITHOUT ANY WARRANTY; without even the implied warranty of
 + * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 + * GNU General Public License for more details.
-+ *
+  *
+- * For all these fields, a value of 0 means that the information
+- * is not known.
 + * You should have received a copy of the GNU General Public License
 + * along with this program.  If not, see <http://www.gnu.org/licenses/>.
   */
--
--#ifndef _UAPI_ASM_RISCV_AUXVEC_H
--#define _UAPI_ASM_RISCV_AUXVEC_H
-+#ifndef __ASM_AUXVEC_H
-+#define __ASM_AUXVEC_H
- 
- /* vDSO location */
--#define AT_SYSINFO_EHDR 33
-+#define AT_SYSINFO_EHDR	33
-+#define AT_MINSIGSTKSZ	51	/* stack needed for signal delivery */
- 
--/*
-- * The set of entries below represent more extensive information
-- * about the caches, in the form of two entry per cache type,
-- * one entry containing the cache size in bytes, and the other
-- * containing the cache line size in bytes in the bottom 16 bits
-- * and the cache associativity in the next 16 bits.
-- *
-- * The associativity is such that if N is the 16-bit value, the
-- * cache is N way set associative. A value if 0xffff means fully
-- * associative, a value of 1 means directly mapped.
-- *
-- * For all these fields, a value of 0 means that the information
-- * is not known.
-- */
 -#define AT_L1I_CACHESIZE	40
 -#define AT_L1I_CACHEGEOMETRY	41
 -#define AT_L1D_CACHESIZE	42
@@ -1178,12 +1173,18 @@ index 95050ebe9ad..743c0b84fd3 100644
 -#define AT_L2_CACHEGEOMETRY	45
 -#define AT_L3_CACHESIZE		46
 -#define AT_L3_CACHEGEOMETRY	47
-+#define AT_VECTOR_SIZE_ARCH 2 /* entries in ARCH_DLINFO */
++#ifndef __ASM_AUXVEC_H
++#define __ASM_AUXVEC_H
++
++/* vDSO location */
++#define AT_SYSINFO_EHDR	33
++#define AT_MINSIGSTKSZ	51	/* stack needed for signal delivery */
  
 -/* entries in ARCH_DLINFO */
 -#define AT_VECTOR_SIZE_ARCH	10
 -#define AT_MINSIGSTKSZ		51
--
++#define AT_VECTOR_SIZE_ARCH 2 /* entries in ARCH_DLINFO */
+ 
 -#endif /* _UAPI_ASM_RISCV_AUXVEC_H */
 +#endif
 diff --git a/arch/wasm/include/uapi/asm/bitsperlong.h b/arch/wasm/include/uapi/asm/bitsperlong.h
@@ -1388,30 +1389,16 @@ index c52bb7bbbab..10272ddb4d6 100644
 + *
 + * You should have received a copy of the GNU General Public License
 + * along with this program.  If not, see <http://www.gnu.org/licenses/>.
-  */
--#ifndef _UAPI_ASM_RISCV_HWCAP_H
--#define _UAPI_ASM_RISCV_HWCAP_H
++ */
 +#ifndef _UAPI__ASM_HWCAP_H
 +#define _UAPI__ASM_HWCAP_H
- 
- /*
-- * Linux saves the floating-point registers according to the ISA Linux is
-- * executing on, as opposed to the ISA the user program is compiled for.  This
-- * is necessary for a handful of esoteric use cases: for example, userspace
-- * threading libraries must be able to examine the actual machine state in
-- * order to fully reconstruct the state of a thread.
++
++/*
 + * HWCAP flags - for AT_HWCAP
 + *
 + * Bits 62 and 63 are reserved for use by libc.
 + * Bits 33-61 are unallocated for potential use by libc.
-  */
--#define COMPAT_HWCAP_ISA_I	(1 << ('I' - 'A'))
--#define COMPAT_HWCAP_ISA_M	(1 << ('M' - 'A'))
--#define COMPAT_HWCAP_ISA_A	(1 << ('A' - 'A'))
--#define COMPAT_HWCAP_ISA_F	(1 << ('F' - 'A'))
--#define COMPAT_HWCAP_ISA_D	(1 << ('D' - 'A'))
--#define COMPAT_HWCAP_ISA_C	(1 << ('C' - 'A'))
--#define COMPAT_HWCAP_ISA_V	(1 << ('V' - 'A'))
++ */
 +#define HWCAP_FP		(1 << 0)
 +#define HWCAP_ASIMD		(1 << 1)
 +#define HWCAP_EVTSTRM		(1 << 2)
@@ -1460,11 +1447,12 @@ index c52bb7bbbab..10272ddb4d6 100644
 +#define HWCAP_SME_SFEXPA	(1UL << 45)
 +#define HWCAP_SME_STMOP		(1UL << 46)
 +#define HWCAP_SME_SMOP4		(1UL << 47)
- 
--#endif /* _UAPI_ASM_RISCV_HWCAP_H */
++
 +/*
 + * HWCAP2 flags - for AT_HWCAP2
-+ */
+  */
+-#ifndef _UAPI_ASM_RISCV_HWCAP_H
+-#define _UAPI_ASM_RISCV_HWCAP_H
 +#define HWCAP2_DCPODP		(1 << 0)
 +#define HWCAP2_SVE2		(1 << 1)
 +#define HWCAP2_SVEAES		(1 << 2)
@@ -1529,10 +1517,22 @@ index c52bb7bbbab..10272ddb4d6 100644
 +#define HWCAP2_SME_SF8DP4	(1UL << 61)
 +#define HWCAP2_SME_SF8DP2	(1UL << 62)
 +#define HWCAP2_POE		(1UL << 63)
-+
-+/*
+ 
+ /*
+- * Linux saves the floating-point registers according to the ISA Linux is
+- * executing on, as opposed to the ISA the user program is compiled for.  This
+- * is necessary for a handful of esoteric use cases: for example, userspace
+- * threading libraries must be able to examine the actual machine state in
+- * order to fully reconstruct the state of a thread.
 + * HWCAP3 flags - for AT_HWCAP3
-+ */
+  */
+-#define COMPAT_HWCAP_ISA_I	(1 << ('I' - 'A'))
+-#define COMPAT_HWCAP_ISA_M	(1 << ('M' - 'A'))
+-#define COMPAT_HWCAP_ISA_A	(1 << ('A' - 'A'))
+-#define COMPAT_HWCAP_ISA_F	(1 << ('F' - 'A'))
+-#define COMPAT_HWCAP_ISA_D	(1 << ('D' - 'A'))
+-#define COMPAT_HWCAP_ISA_C	(1 << ('C' - 'A'))
+-#define COMPAT_HWCAP_ISA_V	(1 << ('V' - 'A'))
 +#define HWCAP3_MTE_FAR		(1UL << 0)
 +#define HWCAP3_MTE_STORE_ONLY		(1UL << 1)
 +#define HWCAP3_LSFE		(1UL << 2)
@@ -1545,7 +1545,8 @@ index c52bb7bbbab..10272ddb4d6 100644
 +#define HWCAP3_F16F32DOT	(1UL << 9)
 +#define HWCAP3_F16F32MM		(1UL << 10)
 +#define HWCAP3_SVE_LUT6		(1UL << 11)
-+
+ 
+-#endif /* _UAPI_ASM_RISCV_HWCAP_H */
 +#endif /* _UAPI__ASM_HWCAP_H */
 diff --git a/arch/wasm/include/uapi/asm/hwprobe.h b/arch/wasm/include/uapi/asm/hwprobe.h
 deleted file mode 100644
@@ -1784,15 +1785,18 @@ index 3de2b7124af..15649a253a5 100644
   */
 +#ifndef _UAPI__ASM_PTRACE_H
 +#define _UAPI__ASM_PTRACE_H
++
++#include <linux/types.h>
  
 -#ifndef _UAPI_ASM_RISCV_PTRACE_H
 -#define _UAPI_ASM_RISCV_PTRACE_H
-+#include <linux/types.h>
-+
 +#include <asm/hwcap.h>
 +#include <asm/sve_context.h>
-+
-+
+ 
+-#ifndef __ASSEMBLER__
+ 
+-#include <linux/types.h>
+-#include <linux/const.h>
 +/*
 + * PSR bits
 + */
@@ -1804,10 +1808,13 @@ index 3de2b7124af..15649a253a5 100644
 +#define PSR_MODE_EL3t	0x0000000c
 +#define PSR_MODE_EL3h	0x0000000d
 +#define PSR_MODE_MASK	0x0000000f
-+
+ 
+-#define PTRACE_GETFDPIC		33
 +/* AArch32 CPSR bits */
 +#define PSR_MODE32_BIT		0x00000010
-+
+ 
+-#define PTRACE_GETFDPIC_EXEC	0
+-#define PTRACE_GETFDPIC_INTERP	1
 +/* AArch64 SPSR bits */
 +#define PSR_F_BIT	0x00000040
 +#define PSR_I_BIT	0x00000080
@@ -1825,98 +1832,13 @@ index 3de2b7124af..15649a253a5 100644
 +#define PSR_N_BIT	0x80000000
 +
 +#define PSR_BTYPE_SHIFT		10
-+
-+/*
-+ * Groups of PSR bits
-+ */
-+#define PSR_f		0xff000000	/* Flags		*/
-+#define PSR_s		0x00ff0000	/* Status		*/
-+#define PSR_x		0x0000ff00	/* Extension		*/
-+#define PSR_c		0x000000ff	/* Control		*/
-+
-+/* Convenience names for the values of PSTATE.BTYPE */
-+#define PSR_BTYPE_NONE		(0b00 << PSR_BTYPE_SHIFT)
-+#define PSR_BTYPE_JC		(0b01 << PSR_BTYPE_SHIFT)
-+#define PSR_BTYPE_C		(0b10 << PSR_BTYPE_SHIFT)
-+#define PSR_BTYPE_J		(0b11 << PSR_BTYPE_SHIFT)
-+
-+/* syscall emulation path in ptrace */
-+#define PTRACE_SYSEMU		  31
-+#define PTRACE_SYSEMU_SINGLESTEP  32
-+/* MTE allocation tag access */
-+#define PTRACE_PEEKMTETAGS	  33
-+#define PTRACE_POKEMTETAGS	  34
- 
- #ifndef __ASSEMBLER__
- 
--#include <linux/types.h>
--#include <linux/const.h>
-+/*
-+ * User structures for general purpose, floating point and debug registers.
-+ */
-+struct user_pt_regs {
-+	__u64		regs[31];
-+	__u64		sp;
-+	__u64		pc;
-+	__u64		pstate;
-+};
- 
--#define PTRACE_GETFDPIC		33
-+struct user_fpsimd_state {
-+	__u128		vregs[32];
-+	__u32		fpsr;
-+	__u32		fpcr;
-+	__u32		__reserved[2];
-+};
- 
--#define PTRACE_GETFDPIC_EXEC	0
--#define PTRACE_GETFDPIC_INTERP	1
-+struct user_hwdebug_state {
-+	__u32		dbg_info;
-+	__u32		pad;
-+	struct {
-+		__u64	addr;
-+		__u32	ctrl;
-+		__u32	pad;
-+	}		dbg_regs[16];
-+};
-+
-+/* SVE/FP/SIMD state (NT_ARM_SVE & NT_ARM_SSVE) */
-+
-+struct user_sve_header {
-+	__u32 size; /* total meaningful regset content in bytes */
-+	__u32 max_size; /* maxmium possible size for this thread */
-+	__u16 vl; /* current vector length */
-+	__u16 max_vl; /* maximum possible vector length */
-+	__u16 flags;
-+	__u16 __reserved;
-+};
-+
-+/* Definitions for user_sve_header.flags: */
-+#define SVE_PT_REGS_MASK		(1 << 0)
-+
-+#define SVE_PT_REGS_FPSIMD		0
-+#define SVE_PT_REGS_SVE			SVE_PT_REGS_MASK
  
  /*
 - * User-mode register state for core dumps, ptrace, sigcontext
-+ * Common SVE_PT_* flags:
-+ * These must be kept in sync with prctl interface in <linux/prctl.h>
-+ */
-+#define SVE_PT_VL_INHERIT		((1 << 17) /* PR_SVE_VL_INHERIT */ >> 16)
-+#define SVE_PT_VL_ONEXEC		((1 << 18) /* PR_SVE_SET_VL_ONEXEC */ >> 16)
-+
-+
-+/*
-+ * The remainder of the SVE state follows struct user_sve_header.  The
-+ * total size of the SVE state (including header) depends on the
-+ * metadata in the header:  SVE_PT_SIZE(vq, flags) gives the total size
-+ * of the state in bytes, including the header.
-  *
+- *
 - * This decouples struct pt_regs from the userspace ABI.
 - * struct user_regs_struct must form a prefix of struct pt_regs.
-+ * Refer to <asm/sigcontext.h> for details of how to pass the correct
-+ * "vq" argument to these macros.
++ * Groups of PSR bits
   */
 -struct user_regs_struct {
 -	unsigned long pc;
@@ -1951,6 +1873,113 @@ index 3de2b7124af..15649a253a5 100644
 -	unsigned long t4;
 -	unsigned long t5;
 -	unsigned long t6;
+-};
++#define PSR_f		0xff000000	/* Flags		*/
++#define PSR_s		0x00ff0000	/* Status		*/
++#define PSR_x		0x0000ff00	/* Extension		*/
++#define PSR_c		0x000000ff	/* Control		*/
++
++/* Convenience names for the values of PSTATE.BTYPE */
++#define PSR_BTYPE_NONE		(0b00 << PSR_BTYPE_SHIFT)
++#define PSR_BTYPE_JC		(0b01 << PSR_BTYPE_SHIFT)
++#define PSR_BTYPE_C		(0b10 << PSR_BTYPE_SHIFT)
++#define PSR_BTYPE_J		(0b11 << PSR_BTYPE_SHIFT)
++
++/* syscall emulation path in ptrace */
++#define PTRACE_SYSEMU		  31
++#define PTRACE_SYSEMU_SINGLESTEP  32
++/* MTE allocation tag access */
++#define PTRACE_PEEKMTETAGS	  33
++#define PTRACE_POKEMTETAGS	  34
+ 
+-struct __riscv_f_ext_state {
+-	__u32 f[32];
+-	__u32 fcsr;
++#ifndef __ASSEMBLER__
++
++/*
++ * User structures for general purpose, floating point and debug registers.
++ */
++struct user_pt_regs {
++	__u64		regs[31];
++	__u64		sp;
++	__u64		pc;
++	__u64		pstate;
+ };
+ 
+-struct __riscv_d_ext_state {
+-	__u64 f[32];
+-	__u32 fcsr;
++struct user_fpsimd_state {
++	__u128		vregs[32];
++	__u32		fpsr;
++	__u32		fpcr;
++	__u32		__reserved[2];
+ };
+ 
+-struct __riscv_q_ext_state {
+-	__u64 f[64] __attribute__((aligned(16)));
+-	__u32 fcsr;
+-	/*
+-	 * Reserved for expansion of sigcontext structure.  Currently zeroed
+-	 * upon signal, and must be zero upon sigreturn.
+-	 */
+-	__u32 reserved[3];
++struct user_hwdebug_state {
++	__u32		dbg_info;
++	__u32		pad;
++	struct {
++		__u64	addr;
++		__u32	ctrl;
++		__u32	pad;
++	}		dbg_regs[16];
+ };
+ 
+-struct __riscv_ctx_hdr {
+-	__u32 magic;
+-	__u32 size;
++/* SVE/FP/SIMD state (NT_ARM_SVE & NT_ARM_SSVE) */
++
++struct user_sve_header {
++	__u32 size; /* total meaningful regset content in bytes */
++	__u32 max_size; /* maxmium possible size for this thread */
++	__u16 vl; /* current vector length */
++	__u16 max_vl; /* maximum possible vector length */
++	__u16 flags;
++	__u16 __reserved;
+ };
+ 
+-struct __riscv_extra_ext_header {
+-	__u32 __padding[129] __attribute__((aligned(16)));
+-	/*
+-	 * Reserved for expansion of sigcontext structure.  Currently zeroed
+-	 * upon signal, and must be zero upon sigreturn.
+-	 */
+-	__u32 reserved;
+-	struct __riscv_ctx_hdr hdr;
++/* Definitions for user_sve_header.flags: */
++#define SVE_PT_REGS_MASK		(1 << 0)
++
++#define SVE_PT_REGS_FPSIMD		0
++#define SVE_PT_REGS_SVE			SVE_PT_REGS_MASK
++
++/*
++ * Common SVE_PT_* flags:
++ * These must be kept in sync with prctl interface in <linux/prctl.h>
++ */
++#define SVE_PT_VL_INHERIT		((1 << 17) /* PR_SVE_VL_INHERIT */ >> 16)
++#define SVE_PT_VL_ONEXEC		((1 << 18) /* PR_SVE_SET_VL_ONEXEC */ >> 16)
++
++
++/*
++ * The remainder of the SVE state follows struct user_sve_header.  The
++ * total size of the SVE state (including header) depends on the
++ * metadata in the header:  SVE_PT_SIZE(vq, flags) gives the total size
++ * of the state in bytes, including the header.
++ *
++ * Refer to <asm/sigcontext.h> for details of how to pass the correct
++ * "vq" argument to these macros.
++ */
 +
 +/* Offset from the start of struct user_sve_header to the register data */
 +#define SVE_PT_REGS_OFFSET						\
@@ -2063,9 +2092,10 @@ index 3de2b7124af..15649a253a5 100644
 +	__u64		insn_mask;
  };
  
--struct __riscv_f_ext_state {
--	__u32 f[32];
--	__u32 fcsr;
+-union __riscv_fp_state {
+-	struct __riscv_f_ext_state f;
+-	struct __riscv_d_ext_state d;
+-	struct __riscv_q_ext_state q;
 +/* pointer authentication keys (NT_ARM_PACA_KEYS, NT_ARM_PACG_KEYS) */
 +
 +struct user_pac_address_keys {
@@ -2075,45 +2105,6 @@ index 3de2b7124af..15649a253a5 100644
 +	__u128	apdbkey;
  };
  
--struct __riscv_d_ext_state {
--	__u64 f[32];
--	__u32 fcsr;
-+struct user_pac_generic_keys {
-+	__u128	apgakey;
- };
- 
--struct __riscv_q_ext_state {
--	__u64 f[64] __attribute__((aligned(16)));
--	__u32 fcsr;
--	/*
--	 * Reserved for expansion of sigcontext structure.  Currently zeroed
--	 * upon signal, and must be zero upon sigreturn.
--	 */
--	__u32 reserved[3];
--};
-+/* ZA state (NT_ARM_ZA) */
- 
--struct __riscv_ctx_hdr {
--	__u32 magic;
--	__u32 size;
--};
--
--struct __riscv_extra_ext_header {
--	__u32 __padding[129] __attribute__((aligned(16)));
--	/*
--	 * Reserved for expansion of sigcontext structure.  Currently zeroed
--	 * upon signal, and must be zero upon sigreturn.
--	 */
--	__u32 reserved;
--	struct __riscv_ctx_hdr hdr;
--};
--
--union __riscv_fp_state {
--	struct __riscv_f_ext_state f;
--	struct __riscv_d_ext_state d;
--	struct __riscv_q_ext_state q;
--};
--
 -struct __riscv_v_ext_state {
 -	unsigned long vstart;
 -	unsigned long vl;
@@ -2126,8 +2117,10 @@ index 3de2b7124af..15649a253a5 100644
 -	 * and vector registers will be copied to the address of datap
 -	 * pointer.
 -	 */
--};
--
++struct user_pac_generic_keys {
++	__u128	apgakey;
+ };
+ 
 -struct __riscv_v_regset_state {
 -	unsigned long vstart;
 -	unsigned long vl;
@@ -2135,6 +2128,8 @@ index 3de2b7124af..15649a253a5 100644
 -	unsigned long vcsr;
 -	unsigned long vlenb;
 -	char vreg[];
++/* ZA state (NT_ARM_ZA) */
++
 +struct user_za_header {
 +	__u32 size; /* total meaningful regset content in bytes */
 +	__u32 max_size; /* maxmium possible size for this thread */
@@ -2165,6 +2160,26 @@ index 3de2b7124af..15649a253a5 100644
 -#define PTRACE_CFI_SHADOW_STACK_EN_BIT			3
 -#define PTRACE_CFI_SHADOW_STACK_LOCK_BIT		4
 -#define PTRACE_CFI_SHADOW_STACK_PTR_BIT			5
+-
+-#define PTRACE_CFI_BRANCH_LANDING_PAD_EN_STATE		_BITUL(PTRACE_CFI_BRANCH_LANDING_PAD_EN_BIT)
+-#define PTRACE_CFI_BRANCH_LANDING_PAD_LOCK_STATE	\
+-	_BITUL(PTRACE_CFI_BRANCH_LANDING_PAD_LOCK_BIT)
+-#define PTRACE_CFI_BRANCH_EXPECTED_LANDING_PAD_STATE	\
+-	_BITUL(PTRACE_CFI_BRANCH_EXPECTED_LANDING_PAD_BIT)
+-#define PTRACE_CFI_SHADOW_STACK_EN_STATE		_BITUL(PTRACE_CFI_SHADOW_STACK_EN_BIT)
+-#define PTRACE_CFI_SHADOW_STACK_LOCK_STATE		_BITUL(PTRACE_CFI_SHADOW_STACK_LOCK_BIT)
+-#define PTRACE_CFI_SHADOW_STACK_PTR_STATE		_BITUL(PTRACE_CFI_SHADOW_STACK_PTR_BIT)
+-
+-#define PTRACE_CFI_STATE_INVALID_MASK	~(PTRACE_CFI_BRANCH_LANDING_PAD_EN_STATE | \
+-					  PTRACE_CFI_BRANCH_LANDING_PAD_LOCK_STATE | \
+-					  PTRACE_CFI_BRANCH_EXPECTED_LANDING_PAD_STATE | \
+-					  PTRACE_CFI_SHADOW_STACK_EN_STATE | \
+-					  PTRACE_CFI_SHADOW_STACK_LOCK_STATE | \
+-					  PTRACE_CFI_SHADOW_STACK_PTR_STATE)
+-
+-struct __cfi_status {
+-	__u64 cfi_state;
+-};
 +/*
 + * The remainder of the ZA state follows struct user_za_header.  The
 + * total size of the ZA state (including header) depends on the
@@ -2174,26 +2189,12 @@ index 3de2b7124af..15649a253a5 100644
 + * Refer to <asm/sigcontext.h> for details of how to pass the correct
 + * "vq" argument to these macros.
 + */
- 
--#define PTRACE_CFI_BRANCH_LANDING_PAD_EN_STATE		_BITUL(PTRACE_CFI_BRANCH_LANDING_PAD_EN_BIT)
--#define PTRACE_CFI_BRANCH_LANDING_PAD_LOCK_STATE	\
--	_BITUL(PTRACE_CFI_BRANCH_LANDING_PAD_LOCK_BIT)
--#define PTRACE_CFI_BRANCH_EXPECTED_LANDING_PAD_STATE	\
--	_BITUL(PTRACE_CFI_BRANCH_EXPECTED_LANDING_PAD_BIT)
--#define PTRACE_CFI_SHADOW_STACK_EN_STATE		_BITUL(PTRACE_CFI_SHADOW_STACK_EN_BIT)
--#define PTRACE_CFI_SHADOW_STACK_LOCK_STATE		_BITUL(PTRACE_CFI_SHADOW_STACK_LOCK_BIT)
--#define PTRACE_CFI_SHADOW_STACK_PTR_STATE		_BITUL(PTRACE_CFI_SHADOW_STACK_PTR_BIT)
++
 +/* Offset from the start of struct user_za_header to the register data */
 +#define ZA_PT_ZA_OFFSET						\
 +	((sizeof(struct user_za_header) + (__SVE_VQ_BYTES - 1))	\
 +		/ __SVE_VQ_BYTES * __SVE_VQ_BYTES)
- 
--#define PTRACE_CFI_STATE_INVALID_MASK	~(PTRACE_CFI_BRANCH_LANDING_PAD_EN_STATE | \
--					  PTRACE_CFI_BRANCH_LANDING_PAD_LOCK_STATE | \
--					  PTRACE_CFI_BRANCH_EXPECTED_LANDING_PAD_STATE | \
--					  PTRACE_CFI_SHADOW_STACK_EN_STATE | \
--					  PTRACE_CFI_SHADOW_STACK_LOCK_STATE | \
--					  PTRACE_CFI_SHADOW_STACK_PTR_STATE)
++
 +/*
 + * The payload starts at offset ZA_PT_ZA_OFFSET, and is of size
 + * ZA_PT_ZA_SIZE(vq, flags).
@@ -2207,23 +2208,20 @@ index 3de2b7124af..15649a253a5 100644
 + * which differs from the layout used for the FPSIMD V-registers on big-endian
 + * systems: see sigcontext.h for more explanation.
 + */
- 
--struct __cfi_status {
--	__u64 cfi_state;
--};
++
 +#define ZA_PT_ZAV_OFFSET(vq, n) \
 +	(ZA_PT_ZA_OFFSET + ((vq * __SVE_VQ_BYTES) * n))
- 
--struct user_cfi_state {
--	struct __cfi_status	cfi_status;
--	__u64 shstk_ptr;
++
 +#define ZA_PT_ZA_SIZE(vq) ((vq * __SVE_VQ_BYTES) * (vq * __SVE_VQ_BYTES))
 +
 +#define ZA_PT_SIZE(vq)						\
 +	(ZA_PT_ZA_OFFSET + ZA_PT_ZA_SIZE(vq))
 +
 +/* GCS state (NT_ARM_GCS) */
-+
+ 
+-struct user_cfi_state {
+-	struct __cfi_status	cfi_status;
+-	__u64 shstk_ptr;
 +struct user_gcs {
 +	__u64 features_enabled;
 +	__u64 features_locked;
@@ -2257,43 +2255,25 @@ index d22d0815d60..d250ca7a1d4 100644
 + * You should have received a copy of the GNU General Public License
 + * along with this program.  If not, see <http://www.gnu.org/licenses/>.
   */
--
++#ifndef _UAPI__ASM_SIGCONTEXT_H
++#define _UAPI__ASM_SIGCONTEXT_H
+ 
 -#ifndef _UAPI_ASM_RISCV_SIGCONTEXT_H
 -#define _UAPI_ASM_RISCV_SIGCONTEXT_H
--
++#ifndef __ASSEMBLER__
+ 
 -#include <asm/ptrace.h>
--
++#include <linux/types.h>
+ 
 -/* The Magic number for signal context frame header. */
 -#define RISCV_V_MAGIC	0x53465457
 -#define RISCV_ZICFISS_MAGIC		0x9487
 -#define END_MAGIC	0x0
--
--/* The size of END signal context header. */
--#define END_HDR_SIZE	0x0
-+#ifndef _UAPI__ASM_SIGCONTEXT_H
-+#define _UAPI__ASM_SIGCONTEXT_H
- 
- #ifndef __ASSEMBLER__
- 
--struct __sc_riscv_v_state {
--	struct __riscv_v_ext_state v_state;
--} __attribute__((aligned(16)));
-+#include <linux/types.h>
- 
- /*
-- * Signal context structure
-- *
-- * This contains the context saved before a signal handler is invoked;
-- * it is restored by sys_rt_sigreturn.
++/*
 + * Signal context structure - contains all info to do with the state
 + * before the signal handler was invoked.
-  */
- struct sigcontext {
--	struct user_regs_struct sc_regs;
--	union {
--		union __riscv_fp_state sc_fpregs;
--		struct __riscv_extra_ext_header sc_extdesc;
--	};
++ */
++struct sigcontext {
 +	__u64 fault_address;
 +	/* AArch64 registers */
 +	__u64 regs[31];
@@ -2302,9 +2282,10 @@ index d22d0815d60..d250ca7a1d4 100644
 +	__u64 pstate;
 +	/* 4K reserved for FP/SIMD state and future expansion */
 +	__u8 __reserved[4096] __attribute__((__aligned__(16)));
- };
++};
  
--#endif /*!__ASSEMBLER__*/
+-/* The size of END signal context header. */
+-#define END_HDR_SIZE	0x0
 +/*
 + * Allocation of __reserved[]:
 + * (Note: records do not necessarily occur in the order shown here.)
@@ -2326,7 +2307,7 @@ index d22d0815d60..d250ca7a1d4 100644
 + * generated when userspace does not opt in for any such extension.
 + */
  
--#endif /* _UAPI_ASM_RISCV_SIGCONTEXT_H */
+-#ifndef __ASSEMBLER__
 +/*
 + * Header to be used at the beginning of structures extending the user
 + * context. Such structures must be placed after the rt_sigframe on the stack
@@ -2343,22 +2324,34 @@ index d22d0815d60..d250ca7a1d4 100644
 +};
 +
 +#define FPSIMD_MAGIC	0x46508001
-+
+ 
+-struct __sc_riscv_v_state {
+-	struct __riscv_v_ext_state v_state;
+-} __attribute__((aligned(16)));
 +struct fpsimd_context {
 +	struct _aarch64_ctx head;
 +	__u32 fpsr;
 +	__u32 fpcr;
 +	__u128 vregs[32];
 +};
-+
-+/*
+ 
+ /*
+- * Signal context structure
 + * Note: similarly to all other integer fields, each V-register is stored in an
 + * endianness-dependent format, with the byte at offset i from the start of the
 + * in-memory representation of the register value containing
-+ *
+  *
+- * This contains the context saved before a signal handler is invoked;
+- * it is restored by sys_rt_sigreturn.
 + *    bits [(7 + 8 * i) : (8 * i)] of the register on little-endian hosts; or
 + *    bits [(127 - 8 * i) : (120 - 8 * i)] on big-endian hosts.
-+ */
+  */
+-struct sigcontext {
+-	struct user_regs_struct sc_regs;
+-	union {
+-		union __riscv_fp_state sc_fpregs;
+-		struct __riscv_extra_ext_header sc_extdesc;
+-	};
 +
 +/* ESR_EL1 context */
 +#define ESR_MAGIC	0x45535201
@@ -2373,8 +2366,9 @@ index d22d0815d60..d250ca7a1d4 100644
 +struct poe_context {
 +	struct _aarch64_ctx head;
 +	__u64 por_el0;
-+};
-+
+ };
+ 
+-#endif /*!__ASSEMBLER__*/
 +/*
 + * extra_context: describes extra space in the signal frame for
 + * additional structures that don't fit in sigcontext.__reserved[].
@@ -2624,7 +2618,8 @@ index d22d0815d60..d250ca7a1d4 100644
 +
 +#define ZT_SIG_CONTEXT_SIZE(n) \
 +	(sizeof(struct zt_context) + ZT_SIG_REGS_SIZE(n))
-+
+ 
+-#endif /* _UAPI_ASM_RISCV_SIGCONTEXT_H */
 +#endif /* _UAPI__ASM_SIGCONTEXT_H */
 diff --git a/arch/wasm/include/uapi/asm/signal.h b/arch/wasm/include/uapi/asm/signal.h
 new file mode 100644
@@ -3063,12 +3058,12 @@ index f81622e213d..ef54fc24620 100644
  
 -		if (!e->base && (!(kw_isa_want & BIT_ULL(i)) || (e->kw & ~got)))
 +		if (e->kw & ~got)
++			continue;
++		if (e->hwcap == HWCAP_CPUID && !KW_HWCAP_CPUID)
  			continue;
 -		p += scnprintf(p, end - p, "_%s", e->name);
 -		kw_isa_ext0 |= e->ext0;
 -		kw_isa_ext1 |= e->ext1;
-+		if (e->hwcap == HWCAP_CPUID && !KW_HWCAP_CPUID)
-+			continue;
 +		hwcap |= e->hwcap;
 +		p += scnprintf(p, end - p, "%s%s", p == kw_isa_str ? "" : " ",
 +			       e->name);
@@ -3292,16 +3287,17 @@ index 5df45d42d6e..216fc53ef94 100644
 -	unsigned long *r = (unsigned long *)&uregs;
 -	long err;
 -	int i;
-+	char __user *base = (char __user *)&sc->__reserved;
-+	size_t limit = sizeof(sc->__reserved);
-+	size_t offset = 0;
- 
+-
 -	err = __copy_from_user(&uregs, &sc->sc_regs, sizeof(uregs));
 -	err |= __copy_from_user(&fstate, &sc->sc_fpregs.d, sizeof(fstate));
 -	err |= __get_user(rsvd, &sc->sc_extdesc.reserved);
 -	err |= __get_user(magic, &sc->sc_extdesc.hdr.magic);
 -	err |= __get_user(size, &sc->sc_extdesc.hdr.size);
 -	if (err)
++	char __user *base = (char __user *)&sc->__reserved;
++	size_t limit = sizeof(sc->__reserved);
++	size_t offset = 0;
++
 +	*fpsimd = NULL;
 +	for (;;) {
 +		struct _aarch64_ctx __user *head;
@@ -3352,14 +3348,14 @@ index 5df45d42d6e..216fc53ef94 100644
 +	BUILD_BUG_ON(sizeof(v) != sizeof(regs->user.v));
 +
 +	if (__copy_from_user(&set, &sf->uc.uc_sigmask, sizeof(set)))
- 		return -EFAULT;
--	if (rsvd || magic != END_MAGIC || size != END_HDR_SIZE)
++		return -EFAULT;
 +	set_current_blocked(&set);
 +
 +	if (__copy_from_user(x, sc->regs, sizeof(x)) ||
 +	    __get_user(sp, &sc->sp) || __get_user(pc, &sc->pc) ||
 +	    __get_user(pstate, &sc->pstate))
-+		return -EFAULT;
+ 		return -EFAULT;
+-	if (rsvd || magic != END_MAGIC || size != END_HDR_SIZE)
 +	/* valid_user_regs(): AArch64 EL0t only; kwemu keeps NZCV alone. */
 +	if (pstate & (PSR_MODE32_BIT | PSR_MODE_MASK))
  		return -EINVAL;
@@ -3407,13 +3403,13 @@ index 5df45d42d6e..216fc53ef94 100644
  		goto badframe;
  
 -	if (__copy_from_user(&set, &frame->uc.uc_sigmask, sizeof(set)))
+-		goto badframe;
 +	frame = (struct rt_sigframe __user *)regs->user.sp;
-+
-+	if (!access_ok(frame, sizeof(*frame)))
- 		goto badframe;
  
 -	set_current_blocked(&set);
--
++	if (!access_ok(frame, sizeof(*frame)))
++		goto badframe;
+ 
 -	if (restore_sigcontext(regs, &frame->uc.uc_mcontext))
 +	if (restore_sigframe(regs, frame))
  		goto badframe;
@@ -3449,26 +3445,13 @@ index 5df45d42d6e..216fc53ef94 100644
 -	unsigned long *r = (unsigned long *)&uregs;
 -	long err;
 -	int i;
-+	struct sigcontext __user *sc = &sf->uc.uc_mcontext;
-+	struct fpsimd_context __user *fpsimd =
-+		(struct fpsimd_context __user *)&sc->__reserved;
-+	struct _aarch64_ctx __user *end =
-+		(struct _aarch64_ctx __user *)(sc->__reserved + KW_SIG_END_OFFSET);
-+	int err = 0;
- 
+-
 -	r[0] = regs->user.pc;
 -	for (i = 1; i < 32; i++)
 -		r[i] = regs->user.x[i];
 -	memcpy(fstate.f, regs->user.f, sizeof(fstate.f));
 -	fstate.fcsr = regs->user.fcsr;
-+	err |= __copy_to_user(sc->regs, regs->user.x, sizeof(sc->regs));
-+	err |= __put_user(regs->user.sp, &sc->sp);
-+	err |= __put_user(regs->user.pc, &sc->pc);
-+	err |= __put_user((u64)regs->user.nzcv, &sc->pstate);
-+	/* The last user fault's address, as arm64's thread.fault_address. */
-+	err |= __put_user(regs->badaddr, &sc->fault_address);
-+	err |= __copy_to_user(&sf->uc.uc_sigmask, set, sizeof(*set));
- 
+-
 -	err = __copy_to_user(&sc->sc_regs, &uregs, sizeof(uregs));
 -	err |= __copy_to_user(&sc->sc_fpregs.d, &fstate, sizeof(fstate));
 -	/* Write zero to fp-reserved space and check it on restore_sigcontext */
@@ -3476,17 +3459,10 @@ index 5df45d42d6e..216fc53ef94 100644
 -	/* And put END __riscv_ctx_hdr at the end. */
 -	err |= __put_user(END_MAGIC, &sc->sc_extdesc.hdr.magic);
 -	err |= __put_user(END_HDR_SIZE, &sc->sc_extdesc.hdr.size);
-+	err |= __put_user(FPSIMD_MAGIC, &fpsimd->head.magic);
-+	err |= __put_user(sizeof(struct fpsimd_context), &fpsimd->head.size);
-+	err |= __put_user(regs->user.fpsr, &fpsimd->fpsr);
-+	err |= __put_user(regs->user.fpcr, &fpsimd->fpcr);
-+	err |= __copy_to_user(fpsimd->vregs, regs->user.v, sizeof(regs->user.v));
- 
+-
 -	return err;
 -}
-+	err |= __put_user(0, &end->magic);
-+	err |= __put_user(0, &end->size);
- 
+-
 -static inline void __user *get_sigframe(struct ksignal *ksig,
 -					struct pt_regs *regs, size_t framesize)
 -{
@@ -3502,6 +3478,30 @@ index 5df45d42d6e..216fc53ef94 100644
 -	sp = sigsp(sp, ksig) - framesize;
 -	sp &= ~0xfUL;
 -	return (void __user *)sp;
++	struct sigcontext __user *sc = &sf->uc.uc_mcontext;
++	struct fpsimd_context __user *fpsimd =
++		(struct fpsimd_context __user *)&sc->__reserved;
++	struct _aarch64_ctx __user *end =
++		(struct _aarch64_ctx __user *)(sc->__reserved + KW_SIG_END_OFFSET);
++	int err = 0;
++
++	err |= __copy_to_user(sc->regs, regs->user.x, sizeof(sc->regs));
++	err |= __put_user(regs->user.sp, &sc->sp);
++	err |= __put_user(regs->user.pc, &sc->pc);
++	err |= __put_user((u64)regs->user.nzcv, &sc->pstate);
++	/* The last user fault's address, as arm64's thread.fault_address. */
++	err |= __put_user(regs->badaddr, &sc->fault_address);
++	err |= __copy_to_user(&sf->uc.uc_sigmask, set, sizeof(*set));
++
++	err |= __put_user(FPSIMD_MAGIC, &fpsimd->head.magic);
++	err |= __put_user(sizeof(struct fpsimd_context), &fpsimd->head.size);
++	err |= __put_user(regs->user.fpsr, &fpsimd->fpsr);
++	err |= __put_user(regs->user.fpcr, &fpsimd->fpcr);
++	err |= __copy_to_user(fpsimd->vregs, regs->user.v, sizeof(regs->user.v));
++
++	err |= __put_user(0, &end->magic);
++	err |= __put_user(0, &end->size);
++
 +	return err ? -EFAULT : 0;
  }
  
@@ -3511,12 +3511,13 @@ index 5df45d42d6e..216fc53ef94 100644
  	struct rt_sigframe __user *frame;
 -	size_t frame_size = get_rt_frame_size();
 -	long err = 0;
+-
+-	frame = get_sigframe(ksig, regs, frame_size);
+-	if (!access_ok(frame, frame_size))
 +	struct frame_record __user *next_frame;
 +	unsigned long sp, sp_top, sigtramp;
 +	int err = 0;
- 
--	frame = get_sigframe(ksig, regs, frame_size);
--	if (!access_ok(frame, frame_size))
++
 +	/* get_sigframe(): the frame record, then the frame below it. */
 +	sp = sp_top = sigsp(regs->user.sp, ksig);
 +	sp = round_down(sp - sizeof(struct frame_record), 16);
@@ -3934,5 +3935,5 @@ index 671411d43d2..2cc8cd12a5d 100644
  
  /* mm teardown: never leave the emulator pointing at a freed page table. */
 -- 
-2.56.0
+2.47.3
 

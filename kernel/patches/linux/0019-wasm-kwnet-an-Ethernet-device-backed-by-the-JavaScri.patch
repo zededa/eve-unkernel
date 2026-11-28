@@ -1,4 +1,4 @@
-From 2bd634c72e97ee9cc305be9720144fb590d32828 Mon Sep 17 00:00:00 2001
+From ebf4f48989afe73cc909ae7c5c49971744defa42 Mon Sep 17 00:00:00 2001
 From: Pooya Parsa <pooya@pi0.io>
 Date: Sun, 15 Nov 2026 10:16:09 +0000
 Subject: [PATCH] wasm: kwnet, an Ethernet device backed by the JavaScript host
@@ -260,5 +260,5 @@ index 00000000000..58d472e593d
 +}
 +device_initcall(kwnet_init);
 -- 
-2.56.0
+2.47.3
 

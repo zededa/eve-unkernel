@@ -1,4 +1,4 @@
-From 20a9e0de31fab2650ee6702e16afe2be9bca20ee Mon Sep 17 00:00:00 2001
+From aaca80dd993b494e5f8554e3365ac659eba45672 Mon Sep 17 00:00:00 2001
 From: Christian Hergert <christian@sourceandstack.com>
 Date: Sat, 21 Nov 2026 19:28:21 +0000
 Subject: [PATCH] drm/virtio: Recalculate ignore_damage_clips on every update
@@ -36,5 +36,5 @@ index 640815af409..cdd54829cf8 100644
  	crtc_state = drm_atomic_get_crtc_state(state,
  					       new_plane_state->crtc);
 -- 
-2.56.0
+2.47.3
 

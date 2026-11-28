@@ -1,4 +1,4 @@
-From b4105e7110b4883ac122cd8c83b33fe9b3eeb0b7 Mon Sep 17 00:00:00 2001
+From 490d66ace74297a2383d439be1e120bbcf8f9b4b Mon Sep 17 00:00:00 2001
 From: Pooya Parsa <pooya@pi0.io>
 Date: Sun, 15 Nov 2026 10:16:09 +0000
 Subject: [PATCH] wasm: kwfb, a lazy framebuffer read by the JavaScript host
@@ -432,5 +432,5 @@ index 00000000000..3c757f729dc
 +}
 +device_initcall(kwfb_init);
 -- 
-2.56.0
+2.47.3
 

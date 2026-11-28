@@ -1,4 +1,4 @@
-From 62e09ef2a71a77cd6d066111d3ea579d235f3827 Mon Sep 17 00:00:00 2001
+From a9baadd650b7b4ad84249047ec4babee3c7eabe6 Mon Sep 17 00:00:00 2001
 From: kernel-wasm <kernel-wasm@localhost>
 Date: Sun, 22 Nov 2026 10:04:18 +0000
 Subject: [PATCH] mm: add drop_caches() for callers in the kernel
@@ -77,5 +77,5 @@ index dd09c438fa2..4fbbdee8eb0 100644
  #ifndef CONFIG_MMU
  #define randomize_va_space 0
 -- 
-2.56.0
+2.47.3
 

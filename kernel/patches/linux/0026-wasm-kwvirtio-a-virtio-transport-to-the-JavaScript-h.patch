@@ -1,4 +1,4 @@
-From 760e6488d7ed3baea94243a786bb0f634ebe8c26 Mon Sep 17 00:00:00 2001
+From 45c3123b451c34c0115b677b112b476e44111576 Mon Sep 17 00:00:00 2001
 From: kernel-wasm <kernel-wasm@localhost>
 Date: Sat, 21 Nov 2026 18:55:03 +0000
 Subject: [PATCH] wasm: kwvirtio, a virtio transport to the JavaScript host
@@ -511,5 +511,5 @@ index 00000000000..f0568d40cda
 +}
 +device_initcall(kwvirtio_init);
 -- 
-2.56.0
+2.47.3
 

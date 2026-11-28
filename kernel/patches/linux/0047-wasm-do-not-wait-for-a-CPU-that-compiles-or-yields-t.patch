@@ -1,4 +1,4 @@
-From 56adecd2c6df603b2124fa4ad4faa1d040a98379 Mon Sep 17 00:00:00 2001
+From 90aa6fae4cb941442c9500cbdbbf65cc86fe2aa8 Mon Sep 17 00:00:00 2001
 From: kernel-wasm <kernel-wasm@localhost>
 Date: Tue, 17 Nov 2026 14:38:17 +0000
 Subject: [PATCH] wasm: do not wait for a CPU that compiles or yields to its
@@ -29,11 +29,11 @@ kwipi churn on 2 CPUs (CPU 1 compiling all the time, CPU 0 timing the
 mprotect() calls that shoot it down): p99.9 130 to 13 us, max 20 to
 3.9 ms, calls over 1 ms 194 to 3. The UP kernel's C code is unchanged.
 ---
- arch/wasm/include/asm/kw_emu.h   |  29 ++++++++-
- arch/wasm/include/asm/tlbflush.h |   7 +++
- arch/wasm/kernel/traps.c         |  16 ++++-
- arch/wasm/mm/tlb.c               | 105 ++++++++++++++++++++++++-------
- 4 files changed, 130 insertions(+), 27 deletions(-)
+ arch/wasm/include/asm/kw_emu.h   | 29 +++++++++-
+ arch/wasm/include/asm/tlbflush.h |  7 +++
+ arch/wasm/kernel/traps.c         | 16 +++++-
+ arch/wasm/mm/tlb.c               | 99 ++++++++++++++++++++++++++------
+ 4 files changed, 127 insertions(+), 24 deletions(-)
 
 diff --git a/arch/wasm/include/asm/kw_emu.h b/arch/wasm/include/asm/kw_emu.h
 index fe4eaee612d..3308c54e1fe 100644
@@ -210,6 +210,8 @@ index f0d1a12c122..671411d43d2 100644
  }
  
 -/* Flush here and on every other CPU that has @mm loaded, and wait for them. */
+-static void kw_flush_mm(struct mm_struct *mm, unsigned long start,
+-			unsigned long end)
 +/*
 + * Whether @cpu may flush later instead of answering a flush now: it is in
 + * lazy TLB mode (above; kw_yield_to_host() too), or its kwemu is inside a
@@ -249,31 +251,14 @@ index f0d1a12c122..671411d43d2 100644
 + * waiting for those that cannot flush later.
 + */
 +static void kw_flush_cpus(const struct cpumask *mask, struct kw_flush *f)
-+{
-+	int self = get_cpu(), cpu;
-+	cpumask_t wait;
-+
-+	kw_flush_local(f);
-+	cpumask_clear(&wait);
-+	for_each_cpu(cpu, mask ?: cpu_online_mask) {
-+		if (cpu != self && !kw_flush_later(cpu))
-+			__cpumask_set_cpu(cpu, &wait);
-+	}
-+	if (!cpumask_empty(&wait))
-+		smp_call_function_many(&wait, kw_flush_local, f, true);
-+	put_cpu();
-+}
-+
-+/* Flush here and on every other CPU that has @mm loaded. */
- static void kw_flush_mm(struct mm_struct *mm, unsigned long start,
- 			unsigned long end)
  {
- 	struct kw_flush f = { .mm = mm, .start = start, .end = end };
--	int self = get_cpu(), cpu;
--	cpumask_t wait;
+-	struct kw_flush f = { .mm = mm, .start = start, .end = end };
+ 	int self = get_cpu(), cpu;
+ 	cpumask_t wait;
  
 -	kw_flush_local(&f);
--	cpumask_clear(&wait);
++	kw_flush_local(f);
+ 	cpumask_clear(&wait);
 -	for_each_cpu(cpu, mm_cpumask(mm)) {
 -		if (cpu == self)
 -			continue;
@@ -284,13 +269,25 @@ index f0d1a12c122..671411d43d2 100644
 -				continue;
 -		}
 -		__cpumask_set_cpu(cpu, &wait);
--	}
--	if (!cpumask_empty(&wait))
++	for_each_cpu(cpu, mask ?: cpu_online_mask) {
++		if (cpu != self && !kw_flush_later(cpu))
++			__cpumask_set_cpu(cpu, &wait);
+ 	}
+ 	if (!cpumask_empty(&wait))
 -		smp_call_function_many(&wait, kw_flush_local, &f, true);
--	put_cpu();
-+	kw_flush_cpus(mm_cpumask(mm), &f);
++		smp_call_function_many(&wait, kw_flush_local, f, true);
+ 	put_cpu();
  }
  
++/* Flush here and on every other CPU that has @mm loaded. */
++static void kw_flush_mm(struct mm_struct *mm, unsigned long start,
++			unsigned long end)
++{
++	struct kw_flush f = { .mm = mm, .start = start, .end = end };
++
++	kw_flush_cpus(mm_cpumask(mm), &f);
++}
++
 +/*
 + * Every CPU. One in lazy TLB mode need not answer either: it flushes when
 + * it takes its mm again, and another mm drops everything (kw_set_pgd()).
@@ -305,5 +302,5 @@ index f0d1a12c122..671411d43d2 100644
  
  void flush_tlb_mm(struct mm_struct *mm)
 -- 
-2.56.0
+2.47.3
 

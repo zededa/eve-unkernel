@@ -1,4 +1,4 @@
-From e2307836a6fe02b58290c8ab19a3ace2f423ba1b Mon Sep 17 00:00:00 2001
+From ae981a779864a7b5da5b73775d8b21e87c8dd4e4 Mon Sep 17 00:00:00 2001
 From: Joel Severin <joel.severin@icemanor.se>
 Date: Sun, 14 Sep 2025 17:03:25 +0200
 Subject: [PATCH] kernel: Allow arch-specific panic handling
@@ -64,5 +64,5 @@ index cec27160193..cb56022e699 100644
  		panic_blink = no_blink;
  
 -- 
-2.56.0
+2.47.3
 

@@ -1,4 +1,4 @@
-From f44accde67e0ded2323f21b81091e5e17d0db80b Mon Sep 17 00:00:00 2001
+From 0df29e398a2474d0abe8b3a3c24ee3ead998a589 Mon Sep 17 00:00:00 2001
 From: kernel-wasm <kernel-wasm@localhost>
 Date: Mon, 16 Nov 2026 16:07:10 +0000
 Subject: [PATCH] wasm: SMP
@@ -64,7 +64,7 @@ kw_emu.h follows kwemu's ABI 7 (several harts on one memory).
 ---
  arch/wasm/Kconfig                    |  25 +-
  arch/wasm/Makefile                   |   5 +
- arch/wasm/configs/kw_smp.config      |   4 +
+ arch/wasm/configs/kw_smp.config      |   6 +
  arch/wasm/include/asm/entry-common.h |  27 +++
  arch/wasm/include/asm/futex.h        |  26 +-
  arch/wasm/include/asm/hwcap.h        |   2 +
@@ -98,7 +98,7 @@ kw_emu.h follows kwemu's ABI 7 (several harts on one memory).
  arch/wasm/kernel/wasi.c              |  41 +++-
  arch/wasm/mm/fault.c                 |  60 +++--
  arch/wasm/mm/tlb.c                   | 236 ++++++++++++++++++-
- 36 files changed, 1490 insertions(+), 72 deletions(-)
+ 36 files changed, 1492 insertions(+), 72 deletions(-)
  create mode 100644 arch/wasm/configs/kw_smp.config
  create mode 100644 arch/wasm/include/asm/kwcpu.h
  create mode 100644 arch/wasm/include/asm/smp.h
@@ -177,14 +177,16 @@ index 34e941e06b6..49049055794 100644
  # atomic.h, cmpxchg.h and barrier.h become real atomic instructions.
 diff --git a/arch/wasm/configs/kw_smp.config b/arch/wasm/configs/kw_smp.config
 new file mode 100644
-index 00000000000..749e2d12a01
+index 00000000000..34e14d5ee80
 --- /dev/null
 +++ b/arch/wasm/configs/kw_smp.config
-@@ -0,0 +1,4 @@
+@@ -0,0 +1,6 @@
 +# unkernel SMP build: merged over kw_defconfig (make kw_defconfig kw_smp.config).
 +# One wasm instance per CPU on a shared memory; see arch/wasm/Kconfig, SMP.
 +CONFIG_SMP=y
 +CONFIG_NR_CPUS=16
++# EVE-K: the cpuset controller for kubelet (CPUSETS depends on SMP)
++CONFIG_CPUSETS=y
 diff --git a/arch/wasm/include/asm/entry-common.h b/arch/wasm/include/asm/entry-common.h
 index 185b2ff8246..ea8e4a240f7 100644
 --- a/arch/wasm/include/asm/entry-common.h
@@ -2463,5 +2465,5 @@ index d4509d6b89e..f0d1a12c122 100644
 +#endif
  }
 -- 
-2.56.0
+2.47.3
 

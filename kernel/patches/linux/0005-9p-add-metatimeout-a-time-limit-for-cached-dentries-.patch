@@ -1,4 +1,4 @@
-From ed5300e3f11bc71a15f273ace2ffe95382bb6cb0 Mon Sep 17 00:00:00 2001
+From 002645951f0887cee7156bd52713832097450db6 Mon Sep 17 00:00:00 2001
 From: Pooya Parsa <pooya@pi0.io>
 Date: Sun, 15 Nov 2026 10:16:08 +0000
 Subject: [PATCH] 9p: add metatimeout, a time limit for cached dentries and
@@ -299,5 +299,5 @@ index 55c6cb54bd2..948206c0ae4 100644
  	char *cachetag;
  #endif
 -- 
-2.56.0
+2.47.3
 

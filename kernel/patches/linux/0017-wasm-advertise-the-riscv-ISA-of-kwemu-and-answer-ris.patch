@@ -1,4 +1,4 @@
-From 0890cb01df8967b2207fbb1645c147002de4def7 Mon Sep 17 00:00:00 2001
+From 58e6edb8aeea2eb7f46cec3caa612f6fa7e2206a Mon Sep 17 00:00:00 2001
 From: Pooya Parsa <pooya@pi0.io>
 Date: Sun, 15 Nov 2026 10:16:09 +0000
 Subject: [PATCH] wasm: advertise the riscv ISA of kwemu and answer
@@ -562,5 +562,5 @@ index 00000000000..5ac30437666
 +	return 0;
 +}
 -- 
-2.56.0
+2.47.3
 

@@ -1,4 +1,4 @@
-From 0a59939c6120b107d31643e3e09baf27eb16556a Mon Sep 17 00:00:00 2001
+From fc82c0205227beffa5e45f5f36c68949a5c84cfb Mon Sep 17 00:00:00 2001
 From: kernel-wasm <kernel-wasm@localhost>
 Date: Mon, 23 Nov 2026 22:47:49 +0000
 Subject: [PATCH] wasm: ptrace register sets in arm64's layouts
@@ -53,7 +53,7 @@ index b8754207352..ec1eda88f04 100644
  	select HAVE_CONTEXT_TRACKING_USER
  
 diff --git a/arch/wasm/configs/kw_defconfig b/arch/wasm/configs/kw_defconfig
-index 724d19cc3d0..97272fe582c 100644
+index 721f2c17881..5841d51ee16 100644
 --- a/arch/wasm/configs/kw_defconfig
 +++ b/arch/wasm/configs/kw_defconfig
 @@ -18,8 +18,8 @@ CONFIG_PSI=y
@@ -148,9 +148,7 @@ index 2e3a46c4655..9cb1174039d 100644
 -#include <linux/elf.h>
  #include <linux/sched/task_stack.h>
 +#include <asm/syscall.h>
- 
--/* No regsets yet: PTRACE_GETREGSET etc. fail with -EIO. */
--static const struct user_regset_view wasm_user_view = {
++
 +#define PSR_NZCV	(PSR_N_BIT | PSR_Z_BIT | PSR_C_BIT | PSR_V_BIT)
 +
 +static int gpr_get(struct task_struct *target,
@@ -358,7 +356,9 @@ index 2e3a46c4655..9cb1174039d 100644
 +		.set = system_call_set,
 +	},
 +};
-+
+ 
+-/* No regsets yet: PTRACE_GETREGSET etc. fail with -EIO. */
+-static const struct user_regset_view wasm_user_view = {
 +static const struct user_regset_view user_aarch64_view = {
  	.name = "aarch64",
  	.e_machine = EM_AARCH64,
@@ -432,5 +432,5 @@ index 0d16828b786..8663c7c492d 100644
  
  	syscall_exit_to_user_mode(regs);
 -- 
-2.56.0
+2.47.3
 

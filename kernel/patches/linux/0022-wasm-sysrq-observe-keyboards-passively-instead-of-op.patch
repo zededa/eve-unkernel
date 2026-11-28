@@ -1,4 +1,4 @@
-From a488aece5771bb6e95713e81b60da2e6a373779c Mon Sep 17 00:00:00 2001
+From 2b27a6d24cfd7564624c07fa748cdd3e0b8ce011 Mon Sep 17 00:00:00 2001
 From: Pooya Parsa <pooya@pi0.io>
 Date: Sun, 15 Nov 2026 10:16:10 +0000
 Subject: [PATCH] wasm: sysrq: observe keyboards passively instead of opening
@@ -47,5 +47,5 @@ index c2e4b31b699..954cc39667a 100644
  	.id_table	= sysrq_ids,
  };
 -- 
-2.56.0
+2.47.3
 

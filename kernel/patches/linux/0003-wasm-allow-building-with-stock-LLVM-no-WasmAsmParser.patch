@@ -1,4 +1,4 @@
-From 2e2eff5f551ae041f5a0996027828a7f3d982fc3 Mon Sep 17 00:00:00 2001
+From ea2e9a03d5e636cf8bffb02174039f22d9f5098a Mon Sep 17 00:00:00 2001
 From: Pooya Parsa <pooya@pi0.io>
 Date: Sun, 15 Nov 2026 10:16:08 +0000
 Subject: [PATCH] wasm: allow building with stock LLVM (no WasmAsmParser
@@ -62,5 +62,5 @@ index e92fb59b3fb..5f3d83affed 100644
 +.size __initramfs_size, __SIZEOF_LONG__
 +#endif
 -- 
-2.56.0
+2.47.3
 

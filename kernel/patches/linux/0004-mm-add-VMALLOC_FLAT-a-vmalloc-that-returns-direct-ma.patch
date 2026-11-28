@@ -1,4 +1,4 @@
-From a618a9cb3fb97fe920584aead7a60b474ca8f8af Mon Sep 17 00:00:00 2001
+From 721eba7090d2ad56a3c4cef331c6425fceb51f3a Mon Sep 17 00:00:00 2001
 From: Pooya Parsa <pooya@pi0.io>
 Date: Sun, 15 Nov 2026 10:16:08 +0000
 Subject: [PATCH] mm: add VMALLOC_FLAT, a vmalloc that returns direct-mapped
@@ -385,5 +385,5 @@ index 00000000000..9602f9b2153
 +	kfree(addr);
 +}
 -- 
-2.56.0
+2.47.3
 

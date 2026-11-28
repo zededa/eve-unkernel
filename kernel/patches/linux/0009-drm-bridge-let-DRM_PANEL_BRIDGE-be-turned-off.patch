@@ -1,4 +1,4 @@
-From ebec70ab5a16b6cf7cb75cae184485a23751fd01 Mon Sep 17 00:00:00 2001
+From 22073d892839dae36f80ac4bb850965f7a3e2548 Mon Sep 17 00:00:00 2001
 From: kernel-wasm <kernel-wasm@localhost>
 Date: Sat, 21 Nov 2026 19:23:42 +0000
 Subject: [PATCH] drm/bridge: let DRM_PANEL_BRIDGE be turned off
@@ -35,5 +35,5 @@ index 4a57d49b4c6..b8578246901 100644
  config DRM_AUX_BRIDGE
  	tristate
 -- 
-2.56.0
+2.47.3
 

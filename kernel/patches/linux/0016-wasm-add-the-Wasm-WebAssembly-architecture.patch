@@ -1,4 +1,4 @@
-From 512c3c0533858b1f7bd3c33d262c66cf7ebae784 Mon Sep 17 00:00:00 2001
+From c806717ce82b6c455de71c84b64a6328d0a8f147 Mon Sep 17 00:00:00 2001
 From: Pooya Parsa <pooya@pi0.io>
 Date: Sun, 15 Nov 2026 10:16:09 +0000
 Subject: [PATCH] wasm: add the Wasm (WebAssembly) architecture
@@ -5681,5 +5681,5 @@ index b67636b28c3..419d8527eca 100644
  # This is only for i386 UM builds, which need the 32-bit target not -m32
  CLANG_TARGET_FLAGS_i386		:= i386-linux-gnu
 -- 
-2.56.0
+2.47.3
 

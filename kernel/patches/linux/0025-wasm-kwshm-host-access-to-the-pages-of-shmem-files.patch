@@ -1,4 +1,4 @@
-From c33d4ae4c0c7a841b107ec99efc26b55757a13ee Mon Sep 17 00:00:00 2001
+From b86a6b6b2bb840da5857dc8a6ca15357c879c944 Mon Sep 17 00:00:00 2001
 From: Pooya Parsa <pooya@pi0.io>
 Date: Sun, 15 Nov 2026 10:16:10 +0000
 Subject: [PATCH] wasm: kwshm, host access to the pages of shmem files
@@ -789,5 +789,5 @@ index 00000000000..d60f346def9
 +
 +#endif /* _UAPI_LINUX_KWSHM_H */
 -- 
-2.56.0
+2.47.3
 

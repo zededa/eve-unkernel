@@ -1,4 +1,4 @@
-From 04a4a6d9dcf0b5b8f105c0e6b17e6d3b226fa5ab Mon Sep 17 00:00:00 2001
+From af7e960ba4032d4a52843785265c4b80b9e6978b Mon Sep 17 00:00:00 2001
 From: kernel-wasm <kernel-wasm@localhost>
 Date: Tue, 24 Nov 2026 17:43:08 +0000
 Subject: [PATCH] wasm: poll pending interrupts in cond_resched()
@@ -149,5 +149,5 @@ index 66abbdb6a15..3bc86ce295b 100644
  		preempt_schedule_common();
  		return 1;
 -- 
-2.56.1
+2.47.3
 

@@ -1,4 +1,4 @@
-From 56cc67bbc6080a15e42d6c8aa5d7a66c6d10657c Mon Sep 17 00:00:00 2001
+From 5fc04b193e424ab002f2ddcc20789e48bed1044a Mon Sep 17 00:00:00 2001
 From: Pooya Parsa <pooya@pi0.io>
 Date: Sun, 15 Nov 2026 10:16:10 +0000
 Subject: [PATCH] wasm: kwsnd, ALSA playback to the JavaScript host
@@ -444,5 +444,5 @@ index 00000000000..a10a5442ac6
 +}
 +device_initcall(kwsnd_init);
 -- 
-2.56.0
+2.47.3
 

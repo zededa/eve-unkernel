@@ -1,4 +1,4 @@
-From 35a1567525d86d3e493c5a80cc471546e26443b4 Mon Sep 17 00:00:00 2001
+From e507416fa05b88275a979cc3272c115344cf542c Mon Sep 17 00:00:00 2001
 From: Pooya Parsa <pooya@pi0.io>
 Date: Sun, 15 Nov 2026 13:43:35 +0000
 Subject: [PATCH] wasm: park every task and resume it on a fresh stack, and
@@ -820,5 +820,5 @@ index dd66e3abbf2..f1deec5f5b3 100644
  		local_irq_enable();
  		ev = kw_run(cpu, &regs->user);
 -- 
-2.56.0
+2.47.3
 

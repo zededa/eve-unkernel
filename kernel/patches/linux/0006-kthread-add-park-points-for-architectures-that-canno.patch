@@ -1,4 +1,4 @@
-From cf733ab7e3c321fe2828183c95c0735ef1f29a71 Mon Sep 17 00:00:00 2001
+From 3fdf61ad15bd80a6e4a3e76d8c9eab837e55899d Mon Sep 17 00:00:00 2001
 From: Pooya Parsa <pooya@pi0.io>
 Date: Sun, 15 Nov 2026 13:43:35 +0000
 Subject: [PATCH] kthread: add park points for architectures that cannot keep a
@@ -549,5 +549,5 @@ index 6a53762d554..daaecc4c3d3 100644
  		/* Read the new order and highest_zoneidx */
  		alloc_order = READ_ONCE(pgdat->kswapd_order);
 -- 
-2.56.0
+2.47.3
 

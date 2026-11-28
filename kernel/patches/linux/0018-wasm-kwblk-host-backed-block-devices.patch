@@ -1,4 +1,4 @@
-From 0e3ad28dab7315bfe68518fd1d14ad9486fe8709 Mon Sep 17 00:00:00 2001
+From 47ca0fd44de8221633c1971535f50323ddf23f2e Mon Sep 17 00:00:00 2001
 From: Pooya Parsa <pooya@pi0.io>
 Date: Sun, 15 Nov 2026 10:16:09 +0000
 Subject: [PATCH] wasm: kwblk, host-backed block devices
@@ -341,5 +341,5 @@ index 00000000000..9a0591e9b6c
 +}
 +device_initcall(kwblk_init);
 -- 
-2.56.0
+2.47.3
 

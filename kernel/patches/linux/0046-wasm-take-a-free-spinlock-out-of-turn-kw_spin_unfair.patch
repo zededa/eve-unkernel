@@ -1,4 +1,4 @@
-From 125a53758d516849f6de75ccc9b4441d4e7576f0 Mon Sep 17 00:00:00 2001
+From 15f802ee5f1853a933804d809a141ab09003e3f6 Mon Sep 17 00:00:00 2001
 From: kernel-wasm <kernel-wasm@localhost>
 Date: Tue, 17 Nov 2026 09:05:49 +0000
 Subject: [PATCH] wasm: take a free spinlock out of turn (kw_spin_unfair=, SMP)
@@ -33,15 +33,15 @@ has CPUs, while taking locks out of turn costs about 1.5x there on an
 idle host. With the parameter 0 the cost is one read of a
 __read_mostly flag per lock.
 ---
- arch/wasm/include/asm/spinlock.h | 44 ++++++++++++++++++++++++--------
- arch/wasm/kernel/wait.c          | 41 +++++++++++++++++++++++++++--
- 2 files changed, 72 insertions(+), 13 deletions(-)
+ arch/wasm/include/asm/spinlock.h | 40 ++++++++++++++++++++++++-------
+ arch/wasm/kernel/wait.c          | 41 ++++++++++++++++++++++++++++++--
+ 2 files changed, 70 insertions(+), 11 deletions(-)
 
 diff --git a/arch/wasm/include/asm/spinlock.h b/arch/wasm/include/asm/spinlock.h
 index 1ead9e82279..13974347942 100644
 --- a/arch/wasm/include/asm/spinlock.h
 +++ b/arch/wasm/include/asm/spinlock.h
-@@ -11,24 +11,28 @@
+@@ -11,16 +11,40 @@
   * 16-bit add on the owner half (a full barrier, cheaper than the fence plus
   * store of smp_store_release()), which also orders it before the read of
   * kw_lock_sleepers.
@@ -67,45 +67,43 @@ index 1ead9e82279..13974347942 100644
 +void kw_steal_wait(arch_spinlock_t *lock);
 +/* CPUs blocked in a lock wait (wait.c; the unlock kicks them). */
  extern int kw_lock_sleepers;
--
--static __always_inline void arch_spin_lock(arch_spinlock_t *lock)
--{
--	u32 val = atomic_fetch_add(1 << 16, &lock->val);
--	u16 ticket = val >> 16;
--
--	if (ticket == (u16)val)
--		return;
--	kw_ticket_wait(lock, ticket);
--}
 +extern bool kw_spin_unfair;
  
- static __always_inline bool arch_spin_trylock(arch_spinlock_t *lock)
- {
-@@ -40,6 +44,24 @@ static __always_inline bool arch_spin_trylock(arch_spinlock_t *lock)
- 	return atomic_try_cmpxchg(&lock->val, &old, old + (1 << 16)); /* SC, for RCsc */
- }
- 
-+static __always_inline void kw_ticket_lock(arch_spinlock_t *lock)
+-static __always_inline void arch_spin_lock(arch_spinlock_t *lock)
++static __always_inline bool arch_spin_trylock(arch_spinlock_t *lock)
 +{
-+	u32 val = atomic_fetch_add(1 << 16, &lock->val);
-+	u16 ticket = val >> 16;
++	u32 old = atomic_read(&lock->val);
 +
-+	if (ticket == (u16)val)
-+		return;
-+	kw_ticket_wait(lock, ticket);
++	if ((old >> 16) != (old & 0xffff))
++		return false;
++
++	return atomic_try_cmpxchg(&lock->val, &old, old + (1 << 16)); /* SC, for RCsc */
 +}
 +
++static __always_inline void kw_ticket_lock(arch_spinlock_t *lock)
+ {
+ 	u32 val = atomic_fetch_add(1 << 16, &lock->val);
+ 	u16 ticket = val >> 16;
+@@ -30,14 +54,12 @@ static __always_inline void arch_spin_lock(arch_spinlock_t *lock)
+ 	kw_ticket_wait(lock, ticket);
+ }
+ 
+-static __always_inline bool arch_spin_trylock(arch_spinlock_t *lock)
 +static __always_inline void arch_spin_lock(arch_spinlock_t *lock)
-+{
+ {
+-	u32 old = atomic_read(&lock->val);
+-
+-	if ((old >> 16) != (old & 0xffff))
+-		return false;
+-
+-	return atomic_try_cmpxchg(&lock->val, &old, old + (1 << 16)); /* SC, for RCsc */
 +	if (!READ_ONCE(kw_spin_unfair))
 +		kw_ticket_lock(lock);
 +	else if (unlikely(!arch_spin_trylock(lock)))
 +		kw_steal_wait(lock);
-+}
-+
+ }
+ 
  static __always_inline void arch_spin_unlock(arch_spinlock_t *lock)
- {
- 	/* Little endian: the owner is the low half. */
 diff --git a/arch/wasm/kernel/wait.c b/arch/wasm/kernel/wait.c
 index 4a69dca3fab..7320972287a 100644
 --- a/arch/wasm/kernel/wait.c
@@ -175,5 +173,5 @@ index 4a69dca3fab..7320972287a 100644
  {
  	return __atomic_load_n((unsigned int *)key, __ATOMIC_SEQ_CST) & CSD_FLAG_LOCK;
 -- 
-2.56.0
+2.47.3
 

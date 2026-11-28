@@ -1,4 +1,4 @@
-From e733958c9315288a462964bf8349c4ee7f443f5e Mon Sep 17 00:00:00 2001
+From 6010dabe390394eb1c02ca18659f9e7756864e65 Mon Sep 17 00:00:00 2001
 From: kernel-wasm <kernel-wasm@localhost>
 Date: Sat, 21 Nov 2026 19:24:55 +0000
 Subject: [PATCH] drm: let a kernel leave out the HDMI infoframe library
@@ -75,5 +75,5 @@ index 07970e5b5f6..719cbb5a9b9 100644
  
  	if (!has_hdmi_infoframe)
 -- 
-2.56.0
+2.47.3
 
