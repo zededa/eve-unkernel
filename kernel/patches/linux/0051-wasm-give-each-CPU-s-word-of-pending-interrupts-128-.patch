@@ -1,4 +1,4 @@
-From 5722aeac59b185c965ae094c78efe1b66930f36b Mon Sep 17 00:00:00 2001
+From 8582bd0e43487393af983bf161b08db9333eb8ad Mon Sep 17 00:00:00 2001
 From: kernel-wasm <kernel-wasm@localhost>
 Date: Mon, 23 Nov 2026 09:01:35 +0000
 Subject: [PATCH] wasm: give each CPU's word of pending interrupts 128 bytes

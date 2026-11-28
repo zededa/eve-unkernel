@@ -1,4 +1,4 @@
-From d8b3707f02689e1452444776d5307fe998d720af Mon Sep 17 00:00:00 2001
+From 78c14ef59091eea6ba0884955be9079a87bffe8c Mon Sep 17 00:00:00 2001
 From: kernel-wasm <kernel-wasm@localhost>
 Date: Mon, 16 Nov 2026 16:07:10 +0000
 Subject: [PATCH] wasm: host devices on SMP

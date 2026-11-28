@@ -1,4 +1,4 @@
-From 0ef71117cc117347fb21432d18ab6e6a546597d1 Mon Sep 17 00:00:00 2001
+From 5d92b637da8776bc7ce621d2e54a3c3e7ed5b171 Mon Sep 17 00:00:00 2001
 From: kernel-wasm <kernel-wasm@localhost>
 Date: Mon, 23 Nov 2026 22:48:26 +0000
 Subject: [PATCH] wasm: make the kernel's writes into user code visible to

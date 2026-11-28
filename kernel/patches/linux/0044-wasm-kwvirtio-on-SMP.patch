@@ -1,4 +1,4 @@
-From ae6dea0e0ebf73f992be04fb6839055554a022ad Mon Sep 17 00:00:00 2001
+From cba896b8296c2cab41a838a8ea4a47405e9096ed Mon Sep 17 00:00:00 2001
 From: kernel-wasm <kernel-wasm@localhost>
 Date: Sat, 21 Nov 2026 18:55:03 +0000
 Subject: [PATCH] wasm: kwvirtio on SMP

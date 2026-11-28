@@ -1,4 +1,4 @@
-From fc3bf65c69017e4cb386e1d0dde61c035b352f5b Mon Sep 17 00:00:00 2001
+From 9bb09e4635de36a80e88c6975f36691b79a7825e Mon Sep 17 00:00:00 2001
 From: kernel-wasm <kernel-wasm@localhost>
 Date: Wed, 18 Nov 2026 21:04:24 +0000
 Subject: [PATCH] wasm: run arm64 user space
@@ -174,7 +174,7 @@ index 49049055794..8512b7e3cae 100644
  KCFLAGS += -nostdlib -fno-builtin
  KCFLAGS += -march=wasm64
 diff --git a/arch/wasm/configs/kw_defconfig b/arch/wasm/configs/kw_defconfig
-index 09cb5b29e77..721f2c17881 100644
+index a2ee0f7244c..86168e918b6 100644
 --- a/arch/wasm/configs/kw_defconfig
 +++ b/arch/wasm/configs/kw_defconfig
 @@ -1,4 +1,4 @@

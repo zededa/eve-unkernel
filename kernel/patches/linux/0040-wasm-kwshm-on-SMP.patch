@@ -1,4 +1,4 @@
-From c0769c957a6fefad7067ed170921b7548f5bf68f Mon Sep 17 00:00:00 2001
+From 31ee32ae863782899857896d6ded89be84ada6e9 Mon Sep 17 00:00:00 2001
 From: kernel-wasm <kernel-wasm@localhost>
 Date: Mon, 16 Nov 2026 20:16:03 +0000
 Subject: [PATCH] wasm: kwshm on SMP

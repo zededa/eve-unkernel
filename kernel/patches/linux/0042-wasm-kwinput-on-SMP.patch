@@ -1,4 +1,4 @@
-From 2247518f119189f0346a859bdbbe3223a246937d Mon Sep 17 00:00:00 2001
+From 5cd41862acede7b83513c0c660534c4eb4061f3a Mon Sep 17 00:00:00 2001
 From: kernel-wasm <kernel-wasm@localhost>
 Date: Mon, 16 Nov 2026 20:16:04 +0000
 Subject: [PATCH] wasm: kwinput on SMP

@@ -1,4 +1,4 @@
-From 0dc515a4b6f6555941b154f3a3f5918b1f5200fd Mon Sep 17 00:00:00 2001
+From ad79e99f84104b3669e155d4a1cf430b1d8e43ba Mon Sep 17 00:00:00 2001
 From: kernel-wasm <kernel-wasm@localhost>
 Date: Mon, 16 Nov 2026 14:54:54 +0000
 Subject: [PATCH] wasm: make atomic_read and atomic_set plain accesses

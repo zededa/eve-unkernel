@@ -1,4 +1,4 @@
-From 2abc2cd6c62e2cd529a2d5a0c68c4ba295bfc408 Mon Sep 17 00:00:00 2001
+From e0afda3eafc2250beef95dc3128efecf026ad1cf Mon Sep 17 00:00:00 2001
 From: kernel-wasm <kernel-wasm@localhost>
 Date: Mon, 16 Nov 2026 20:16:04 +0000
 Subject: [PATCH] wasm: kwsnd on SMP

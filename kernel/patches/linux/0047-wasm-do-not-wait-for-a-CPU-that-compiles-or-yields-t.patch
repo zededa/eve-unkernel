@@ -1,4 +1,4 @@
-From 90aa6fae4cb941442c9500cbdbbf65cc86fe2aa8 Mon Sep 17 00:00:00 2001
+From 087d384b34a9fdfaf6bff8e0e8781bc38ac20c7f Mon Sep 17 00:00:00 2001
 From: kernel-wasm <kernel-wasm@localhost>
 Date: Tue, 17 Nov 2026 14:38:17 +0000
 Subject: [PATCH] wasm: do not wait for a CPU that compiles or yields to its

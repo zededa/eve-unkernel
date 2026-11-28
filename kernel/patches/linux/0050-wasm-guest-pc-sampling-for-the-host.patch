@@ -1,4 +1,4 @@
-From 131317b164983e4e533a706e76b7b1dff9e812d9 Mon Sep 17 00:00:00 2001
+From 8a932b6f0977aed8025d389efd194437f1f8d4d7 Mon Sep 17 00:00:00 2001
 From: kernel-wasm <kernel-wasm@localhost>
 Date: Fri, 20 Nov 2026 16:38:40 +0000
 Subject: [PATCH] wasm: guest pc sampling for the host

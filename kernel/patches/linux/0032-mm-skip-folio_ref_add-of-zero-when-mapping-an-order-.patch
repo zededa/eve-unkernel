@@ -1,4 +1,4 @@
-From 7b72e53651bfee05a18a11f2ed8eb6ab0a79effc Mon Sep 17 00:00:00 2001
+From 9e806dc9f4d95b1bbd82fa13dd92d9977726dfb0 Mon Sep 17 00:00:00 2001
 From: kernel-wasm <kernel-wasm@localhost>
 Date: Mon, 16 Nov 2026 14:54:54 +0000
 Subject: [PATCH] mm: skip folio_ref_add() of zero when mapping an order-0

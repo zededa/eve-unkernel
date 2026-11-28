@@ -1,4 +1,4 @@
-From 973ec9cd7d7ad67c191dc4732bf26c619caf7586 Mon Sep 17 00:00:00 2001
+From b7e260115e9fd122157970eb0b7ea558b73ba684 Mon Sep 17 00:00:00 2001
 From: kernel-wasm <kernel-wasm@localhost>
 Date: Mon, 16 Nov 2026 13:12:25 +0000
 Subject: [PATCH] wasm: optional atomics and shared-memory builds (KW_ATOMICS,

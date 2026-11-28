@@ -1,4 +1,4 @@
-From d3a6273fb1c85bc2e30760e222881932ae3748c7 Mon Sep 17 00:00:00 2001
+From c18a9bbe860d477120c5a9832ee2c0d2ae508b95 Mon Sep 17 00:00:00 2001
 From: Pooya Parsa <pooya@pi0.io>
 Date: Sun, 15 Nov 2026 10:16:10 +0000
 Subject: [PATCH] wasm: add kw_defconfig
@@ -54,16 +54,16 @@ calls. Built with FRAME_WARN=1024, no other function warns.
 
 Signed-off-by: Pooya Parsa <pooya@pi0.io>
 ---
- arch/wasm/configs/kw_defconfig | 251 +++++++++++++++++++++++++++++++++
- 1 file changed, 251 insertions(+)
+ arch/wasm/configs/kw_defconfig | 255 +++++++++++++++++++++++++++++++++
+ 1 file changed, 255 insertions(+)
  create mode 100644 arch/wasm/configs/kw_defconfig
 
 diff --git a/arch/wasm/configs/kw_defconfig b/arch/wasm/configs/kw_defconfig
 new file mode 100644
-index 00000000000..09cb5b29e77
+index 00000000000..a2ee0f7244c
 --- /dev/null
 +++ b/arch/wasm/configs/kw_defconfig
-@@ -0,0 +1,251 @@
+@@ -0,0 +1,255 @@
 +# unkernel: wasm64 kernel, emulated riscv64 user mode (kwemu)
 +# CONFIG_LOCALVERSION_AUTO is not set
 +CONFIG_DEFAULT_HOSTNAME="unkernel"
@@ -315,6 +315,10 @@ index 00000000000..09cb5b29e77
 +CONFIG_IP_SET_HASH_IP=y
 +# EVE-K: zedrouter matches app traffic by bridge port (-m physdev)
 +CONFIG_NETFILTER_XT_MATCH_PHYSDEV=y
++# EVE-K: zedrouter's NI reconciler creates hash:net ipsets (ipv4.local /
++# ipv6.local hold the network instance's local subnets); without the type
++# the NI fails and dnsmasq for the app bridge never starts
++CONFIG_IP_SET_HASH_NET=y
 -- 
 2.47.3
 

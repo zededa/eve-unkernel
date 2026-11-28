@@ -1,4 +1,4 @@
-From a7da2c721baa0eeebce5a59bfd2bacade684b204 Mon Sep 17 00:00:00 2001
+From bc800a1db9545414c49cfe56b683ab308fecdd65 Mon Sep 17 00:00:00 2001
 From: kernel-wasm <kernel-wasm@localhost>
 Date: Mon, 16 Nov 2026 23:07:54 +0000
 Subject: [PATCH] smp: let an arch wait for a csd and wake its waiter

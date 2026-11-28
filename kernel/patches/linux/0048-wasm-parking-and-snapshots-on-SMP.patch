@@ -1,4 +1,4 @@
-From 795d6c228142a202bdb4738f13ad754c84665139 Mon Sep 17 00:00:00 2001
+From 9769bb1a127fafc64ae529273f7c72fd9eef9563 Mon Sep 17 00:00:00 2001
 From: kernel-wasm <kernel-wasm@localhost>
 Date: Fri, 20 Nov 2026 08:27:30 +0000
 Subject: [PATCH] wasm: parking and snapshots on SMP
