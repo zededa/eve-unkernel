@@ -2,6 +2,14 @@
 
 **A real Linux kernel, compiled to WebAssembly. It boots to a shell in less than a second.**
 
+> [!NOTE]
+> **This is `zededa/eve-unkernel`, a fork of
+> [pithings/unkernel](https://github.com/pithings/unkernel)** that builds
+> the kernel for [EVE in a browser](https://github.com/zededa/eve-browser)
+> (an EVE-OS edge node in a browser tab). It changes only the kernel
+> configuration; see [This fork](#-this-fork-eve-unkernel). Everything
+> else below is upstream's documentation.
+
 <p align="center">
   <a href="https://unkernel.dev/"><b>Try it</b></a> ·
   <a href="#-performance">Performance</a> ·
@@ -27,6 +35,49 @@ explains the design.
 <p align="center">
   <img alt="Linux programs run on kwemu, an aarch64 CPU linked into the Linux kernel, built together into unkernel.wasm, which talks to the JavaScript SDK" src="assets/architecture.svg" width="760">
 </p>
+
+## 🔀 This fork (eve-unkernel)
+
+EVE in a browser runs EVE-OS's stock pillar (onboarding, networking, the
+container app path through containerd and runc) on this kernel, and the
+same kernel brings a k3s node to `Ready`. Upstream's configuration leaves
+out what those need, so this fork adds kernel options and nothing else:
+no kernel code, SDK, emulator or tooling changes.
+
+**What is added** (to `kw_defconfig`, carried in
+[`kernel/patches/linux/0029-wasm-add-kw_defconfig.patch`](kernel/patches/linux/0029-wasm-add-kw_defconfig.patch),
+and `CONFIG_CPUSETS` to `kw_smp.config` in
+[`0037-wasm-SMP.patch`](kernel/patches/linux/0037-wasm-SMP.patch)):
+
+| For | Options |
+|---|---|
+| cgroup controllers that runc and kubelet read | `CGROUP_SCHED`, `FAIR_GROUP_SCHED`, `MEMCG`, `BLK_CGROUP`, `CGROUP_DEVICE`, `CGROUP_FREEZER`, `CPUSETS` (SMP builds) |
+| runc's device cgroup on cgroup v2, and `cpu.max` | `BPF_SYSCALL`, `CGROUP_BPF`, `CFS_BANDWIDTH` |
+| kubelet start-up | `KEYS` |
+| bridges and iptables (CNI, kube-proxy, EVE's network instances) | `BRIDGE`, `BRIDGE_NETFILTER`, `NETFILTER`, `NETFILTER_ADVANCED`, `NF_CONNTRACK`, `NF_NAT`, `NETFILTER_XTABLES`, the legacy gates `NETFILTER_XTABLES_LEGACY` and `IP_NF_IPTABLES_LEGACY`, `IP_NF_IPTABLES`, `IP_NF_FILTER`, `IP_NF_NAT`, `IP_NF_MANGLE`, `IP_NF_TARGET_MASQUERADE`, `IP_NF_TARGET_REJECT`, and the `XT_MARK`, comment, conntrack, multiport, addrtype and statistic matches |
+| nf_tables (iptables-nft, kube-proxy's nftables mode) | `NF_TABLES`, `NFT_COMPAT`, `NF_TABLES_IPV4`, `NFT_CT`, `NFT_NAT`, `NFT_MASQ`, `NFT_REJECT`, `NFT_LIMIT`, `NFT_LOG`, `NFT_NUMGEN` |
+| EVE's app-network ACLs (zedrouter) | `NF_CONNTRACK_MARK`, `NETFILTER_XT_CONNMARK`, `NETFILTER_XT_SET`, `IP_SET`, `IP_SET_HASH_IP`, `IP_SET_HASH_NET`, `NETFILTER_XT_MATCH_PHYSDEV` |
+
+Each option is commented in the defconfig with the failure it fixes.
+Because the patch series is re-exported with `format-patch` after these
+changes, the other patch files differ from upstream only in their index
+lines.
+
+**Building** is upstream's process ("Building from source", below).
+EVE in a browser takes `vendor/build/bundle/unkernel.wasm`, the Alpine
+distro image and the data-disk template from a build of this fork; its
+`web-ready/README.md` describes the copy step, and its
+`kernel-config-eve.fragment` records the same option set.
+
+**Keeping up with upstream**: merge or rebase onto `pithings/unkernel`
+`main`, re-apply the options to `kw_defconfig` in the kernel branch, and
+re-export the series. Kconfig drops unknown options silently, so check
+`$KOUT/.config` for every option above after a build. Pages built on
+this fork should use the unkernel SDK release that matches the kernel
+(the host and kernel ABI is versioned).
+
+**License**: unchanged from upstream (below); the configuration changes
+are GPL-2.0-only like the kernel patches that carry them.
 
 ## ⚡ Performance
 
